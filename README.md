@@ -1,24 +1,29 @@
 # VideoHub
 
-A Kotlin + Jetpack Compose Android app that stores bookmarks, recent links, and a configurable homepage locally with Preferences DataStore. Links are launched in Brave using Android Custom Tabs when a Brave package is installed; otherwise the app opens Brave's Play Store listing.
+VideoHub is a minimal Android wrapper for the official YouTube mobile website.
+
+## App behavior
+
+- Opens `https://m.youtube.com/` directly on launch.
+- Uses one in-app Android WebView; no extra tabs, bookmarks dashboard, or recent-links screen.
+- Keeps normal YouTube web navigation in the same WebView.
+- Supports JavaScript, DOM storage, cookies, and YouTube video fullscreen.
+- Android Back navigates through the current WebView history.
+- Does not embed, download, or reimplement YouTube video streams.
+
+## Background playback
+
+The app does not bypass YouTube's account or subscription restrictions. YouTube may pause playback when the app is backgrounded or the screen is locked; background playback is not guaranteed and may require YouTube Premium. The WebView media setting only permits media playback without an additional app-level gesture; it does not unlock YouTube Premium functionality.
 
 ## Build
 
-Requirements: JDK 17, Android SDK Platform 34, Android Build Tools compatible with AGP 8.5.2, and Gradle 8.7.
+Requirements: JDK 17, Android SDK Platform 34, Android Build Tools 34.0.0, and Gradle 8.7.
 
 ```bash
+gradle wrapper --gradle-version 8.7
 ./gradlew assembleDebug
 ```
 
 APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Wrapper binary note
-
-The Gradle wrapper scripts and `gradle/wrapper/gradle-wrapper.properties` are included. The official binary `gradle/wrapper/gradle-wrapper.jar` is not included. On a machine with Gradle installed, run `gradle wrapper --gradle-version 8.7` from the project root to generate it, then run `./gradlew assembleDebug`.
-
-## Scope and limitations
-
-- Brave's internal settings, shields, search engine, and tab management remain controlled inside Brave.
-- Hidden-tab behavior is not implemented.
-- No WebView, accessibility service, overlay, or background service is included.
-- URLs open through Custom Tabs; VideoHub does not control Brave's active tabs after launch.
+A GitHub Actions workflow builds the debug APK and uploads it as an artifact on pushes and pull requests.
