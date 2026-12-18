@@ -1,35 +1,32 @@
 # VideoHub
 
-VideoHub is a tiny Android launcher that opens the official YouTube mobile website directly in the installed Brave Browser.
+VideoHub is a minimal Android launcher for the official YouTube mobile website. Tapping VideoHub opens `https://m.youtube.com/` in Brave using AndroidX Custom Tabs; VideoHub itself has no dashboard, WebView, URL input, bookmarks, or browser controls.
 
-## Runtime behavior
+## Launch flow
 
-- Launch VideoHub and it opens `https://m.youtube.com/` in Brave.
-- No in-app dashboard, WebView, bookmarks, history, player, or extra browser UI is included.
-- Brave owns the YouTube tab, sign-in cookies, browser controls, media session, and background playback.
-- Stable, Beta, and Nightly Brave package IDs are detected.
-- If Brave is not installed, VideoHub opens its Play Store listing.
+`VideoHub → Custom Tab → Brave → m.youtube.com`
 
-## Enable Brave background playback
+Brave renders YouTube and remains responsible for Shields, cookies, login, browser controls, and media playback.
 
-In Brave for Android:
+## One-time Brave setup
 
-1. Open the Brave menu (⋮).
-2. Open **Settings → Media**.
-3. Turn on **Background play**.
-4. Play a YouTube video, then switch apps or lock the screen to test.
+- After installing, open Brave → Settings → Media → Background play (enable once).
+- After installing, verify Brave Shields are on (Brave → Settings → Shields).
 
-The exact settings grouping can vary by Brave version. VideoHub cannot silently change another app's private settings.
+## Known limitations
 
-Brave's official release notes describe improved YouTube picture-in-picture and background play in Brave Android 1.87 and later: https://brave.com/whats-new/android-youtube-improvements/
-
-## Tab and toolbar behavior
-
-VideoHub hands the YouTube URL to Brave using Android's external URL intent. Brave controls its own toolbar and tab behavior. Android does not expose a supported API for VideoHub to hide Brave's address bar, change Brave's private background-play setting, or guarantee reuse of a particular existing Brave tab.
+- Brave's URL bar / toolbar cannot be fully removed. Custom Tabs requests minimal chrome: the title is hidden and the URL bar can hide on scroll; close/menu controls remain visible.
+- Brave's internal settings cannot be controlled by this app.
+- Brave's history / bookmarks cannot be read.
+- No hidden tabs are created; Android blocks launching hidden browser tabs.
+- A specific existing Brave tab cannot be guaranteed to be reused; Brave controls its own tab behavior.
+- WebView was deliberately not used, because it would lose Brave's ad blocking and background play.
+- minSdk 24 (Android 7.0+).
+- Debug APK only (personal use); release signing is not included.
 
 ## Build
 
-Requirements: JDK 17, Android SDK Platform 34, and Gradle 8.7.
+Requirements: JDK 17, Android SDK Platform 34, Android Build Tools 34.0.0, and Gradle 8.7.
 
 ```bash
 gradle wrapper --gradle-version 8.7
