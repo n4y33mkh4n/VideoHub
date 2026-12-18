@@ -1,30 +1,32 @@
 package com.example.videohub
 
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.browser.customtabs.CustomTabsIntent
 
 /**
- * VideoHub is a lightweight launcher for YouTube in the user's installed Brave browser.
- *
- * Brave owns the browser tab, cookies, media session, background-playback setting,
- * and all YouTube page rendering. This app intentionally has no embedded WebView.
+ * Minimal launcher: Brave owns YouTube rendering, Shields, cookies, and media playback.
+ * No WebView, dashboard, browser UI, or background service is used in VideoHub.
  */
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
 
         if (savedInstanceState == null) {
-            openYouTubeInBrave()
+            openInBrave()
         }
         finish()
     }
 
-    private fun openYouTubeInBrave() {
+    private fun openInBrave() {
         val bravePackages = listOf(
             "com.brave.browser",
             "com.brave.browser_beta",
@@ -32,46 +34,85 @@ class MainActivity : Activity() {
         )
 
         val installedBrave = bravePackages.firstOrNull { packageName ->
-            runCatching { packageManager.getPackageInfo(packageName, 0) }.isSuccess
+            runCatching {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }.isSuccess
         }
 
         if (installedBrave == null) {
-            Toast.makeText(
-                this,
-                "Brave Browser is not installed. Install Brave, then open VideoHub again.",
-                Toast.LENGTH_LONG
-            ).show()
-            runCatching {
-                startActivity(
-                    Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://play.google.com/store/apps/details?id=com.brave.browser")
-                    )
-                )
-            }
+            openBraveStoreListing()
             return
         }
 
-        val youtubeIntent = Intent(
-            Intent.ACTION_VIEW,
-            Uri.parse(YOUTUBE_URL)
-        ).apply {
-            setPackage(installedBrave)
-            addCategory(Intent.CATEGORY_BROWSABLE)
-        }
-
         try {
-            startActivity(youtubeIntent)
+            if (USE_CUSTOM_TAB) {
+                val customTab = CustomTabsIntent.Builder()
+                    .setShowTitle(false)
+                    .setUrlBarHidingEnabled(true)
+                    .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
+                    .setInstantAppsEnabled(false)
+                    .build()
+
+                // The package must be set on the inner Intent, not CustomTabsIntent.
+                customTab.intent.setPackage(installedBrave)
+                customTab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                customTab.launchUrl(this, Uri.parse(YOUTUBE_URL))
+            } else {
+                // A plain ACTION_VIEW intent can be more reliable for background play,
+                // but it generally exposes more of Brave's browser chrome.
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(YOUTUBE_URL)).apply {
+                    setPackage(installedBrave)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(intent)
+            }
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(
-                this,
-                "Could not open YouTube in Brave. Update or reinstall Brave and try again.",
-                Toast.LENGTH_LONG
-            ).show()
+            showLaunchError()
+        } catch (_: Exception) {
+            showLaunchError()
         }
     }
 
+    private fun openBraveStoreListing() {
+        try {
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("market://details?id=com.brave.browser")
+                )
+            )
+            return
+        } catch (_: ActivityNotFoundException) {
+            // Fall back to the HTTPS Play Store listing.
+        } catch (_: Exception) {
+            // Fall back to the HTTPS Play Store listing.
+        }
+
+        try {
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=com.brave.browser")
+                )
+            )
+        } catch (_: ActivityNotFoundException) {
+            showLaunchError()
+        } catch (_: Exception) {
+            showLaunchError()
+        }
+    }
+
+    private fun showLaunchError() {
+        Toast.makeText(
+            this,
+            "Could not open YouTube in Brave",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
     companion object {
+        const val USE_CUSTOM_TAB = true
         private const val YOUTUBE_URL = "https://m.youtube.com/"
     }
 }
